@@ -171,3 +171,14 @@ npm start                # starts both in production mode
 | POST   | `/api/roadmap/items`    | Create a roadmap item          |
 | PUT    | `/api/roadmap/items/:id`| Update a roadmap item          |
 | DELETE | `/api/roadmap/items/:id`| Delete a roadmap item          |
+
+## GitHub (push from this machine)
+
+This repo uses the [GitHub CLI](https://cli.github.com/) (`gh`) as the credential helper for HTTPS so pushes use the account you log in with (not another GitHub user saved in Keychain).
+
+1. Install CLI if needed: `brew install gh`
+2. Sign in as **altinsadiku33**: `gh auth login` (choose GitHub.com, HTTPS, and authenticate in the browser)
+3. Wire Git for HTTPS: `gh auth setup-git` (optional if you only use this repo’s local helper)
+4. Push: `git push -u origin main`
+
+Remote: `https://github.com/altinsadiku33/a-solution.git` (branch `main`).
