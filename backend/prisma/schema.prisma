@@ -1,0 +1,111 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id             Int             @id @default(autoincrement())
+  email          String          @unique
+  name           String
+  passwordHash   String
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  goals          Goal[]
+  checks         Check[]
+  savings        Savings[]
+  roadmapPhases  RoadmapPhase[]
+  scheduleBlocks ScheduleBlock[]
+  principles     Principle[]
+}
+
+model Goal {
+  id          Int      @id @default(autoincrement())
+  title       String
+  description String   @default("")
+  icon        String   @default("🎯")
+  tag         String   @default("Priority")
+  tagColor    String   @default("accent")
+  target      String   @default("")
+  progress    Int      @default(0)
+  orderIndex  Int      @default(0)
+  userId      Int
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Check {
+  id         Int      @id @default(autoincrement())
+  label      String
+  category   String   @default("week")
+  completed  Boolean  @default(false)
+  orderIndex Int      @default(0)
+  userId     Int
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model Savings {
+  id      Int   @id @default(autoincrement())
+  current Float @default(0)
+  target  Float @default(80000)
+  userId  Int   @unique
+  user    User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model RoadmapPhase {
+  id         Int           @id @default(autoincrement())
+  title      String
+  tag        String
+  tagColor   String        @default("accent")
+  timeRange  String
+  status     String        @default("future")
+  orderIndex Int           @default(0)
+  userId     Int
+  user       User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items      RoadmapItem[]
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+}
+
+model RoadmapItem {
+  id          Int          @id @default(autoincrement())
+  icon        String       @default("📌")
+  title       String
+  description String       @default("")
+  tag         String       @default("")
+  phaseId     Int
+  phase       RoadmapPhase @relation(fields: [phaseId], references: [id], onDelete: Cascade)
+  orderIndex  Int          @default(0)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+}
+
+model ScheduleBlock {
+  id         Int      @id @default(autoincrement())
+  day        String
+  label      String
+  colorKey   String   @default("accent")
+  orderIndex Int      @default(0)
+  userId     Int
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model Principle {
+  id          Int      @id @default(autoincrement())
+  icon        String   @default("📌")
+  title       String
+  description String   @default("")
+  orderIndex  Int      @default(0)
+  userId      Int
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
