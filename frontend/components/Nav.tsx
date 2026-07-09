@@ -3,10 +3,12 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useResource } from '@/hooks/useResource';
+import { useAuth } from '@/context/AuthContext';
 import { SectionDef } from '@/lib/sections';
 
 export default function Nav() {
   const pathname = usePathname();
+  const { user, logout } = useAuth();
   const { items: sections } = useResource<SectionDef>('/api/sections');
 
   const links = (Array.isArray(sections) ? sections : [])
@@ -84,6 +86,38 @@ export default function Nav() {
       >
         ⚙️
       </Link>
+      {user && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginLeft: 8 }}>
+          <span style={{
+            fontFamily: 'DM Mono, monospace',
+            fontSize: 11,
+            color: 'var(--muted)',
+            whiteSpace: 'nowrap',
+          }}>
+            {user.name}
+          </span>
+          <button
+            onClick={logout}
+            style={{
+              fontFamily: 'DM Mono, monospace',
+              fontSize: 11,
+              fontWeight: 500,
+              textTransform: 'uppercase',
+              letterSpacing: '0.1em',
+              color: 'var(--muted)',
+              background: 'none',
+              border: '1px solid var(--border2)',
+              borderRadius: 4,
+              padding: '6px 12px',
+              cursor: 'pointer',
+              whiteSpace: 'nowrap',
+              transition: 'color 0.2s, border-color 0.2s',
+            }}
+          >
+            Logout
+          </button>
+        </div>
+      )}
     </nav>
   );
 }

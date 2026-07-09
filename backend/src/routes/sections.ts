@@ -8,24 +8,14 @@ import { parseFormula } from "../lib/formula";
 
 export const sectionsRouter = Router();
 
-// The 6 hand-built pages get a SectionDef row too, so their nav label/icon/
-// order/visibility is settings-driven like any custom section. `route` set
-// marks them as built-in: Settings won't offer a field editor or delete for
-// these, and Nav links straight to `route` instead of `/s/{key}`.
-const BUILTIN_SECTIONS = [
-  { key: "home", name: "Home", route: "/", orderIndex: 0 },
-  { key: "roadmap", name: "Roadmap", route: "/roadmap", orderIndex: 1 },
-  { key: "income", name: "Income", route: "/income", orderIndex: 2 },
-  { key: "goals", name: "Goals", route: "/goals", orderIndex: 3 },
-  { key: "rhythm", name: "Rhythm", route: "/rhythm", orderIndex: 4 },
-  { key: "savings", name: "Savings", route: "/savings", orderIndex: 5 },
-  { key: "actions", name: "Actions", route: "/actions", orderIndex: 6 },
-];
+// Home is the only page that's still genuinely fixed-route (the dashboard at
+// "/"). Goals/Actions/Roadmap/Rhythm/Savings/Income used to be hand-built
+// pages with their own route too, but were migrated onto the generic engine
+// (see scripts/migrate-to-generic.ts) - a brand-new user just gets Home and
+// builds their own sections from Settings, or runs the seed script for demo data.
+const BUILTIN_SECTIONS = [{ key: "home", name: "Home", route: "/", orderIndex: 0 }];
 
 async function ensureBuiltinSections(userId: number) {
-  // Matched by key, not `route`: a migrated built-in gets repointed to
-  // route=null on purpose (see scripts/migrate-to-generic.ts) and must still
-  // count as "already exists" so this doesn't try to recreate it.
   const existing = await prisma.sectionDef.findMany({
     where: { userId, key: { in: BUILTIN_SECTIONS.map((b) => b.key) } },
     select: { key: true },

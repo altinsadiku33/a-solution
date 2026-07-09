@@ -3,6 +3,7 @@ import cors from "cors";
 import helmet from "helmet";
 import { sectionsRouter } from "./routes/sections";
 import { sectionEntriesRouter } from "./routes/sectionEntries";
+import { authRouter } from "./routes/auth";
 import { prisma } from "./lib/prisma";
 import { AuthRequest, requireAuth } from "./middleware/auth";
 
@@ -20,6 +21,9 @@ app.use(express.json({ limit: "1mb" }));
 app.get("/api/health", (_req, res) => {
   res.json({ status: "ok" });
 });
+
+// Public routes
+app.use("/api/auth", authRouter);
 
 // Protected routes
 app.use("/api/sections/:sectionKey/entries", requireAuth, sectionEntriesRouter);

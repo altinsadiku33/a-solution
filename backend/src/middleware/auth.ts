@@ -1,21 +1,28 @@
 import { Request, Response, NextFunction } from "express";
-import { prisma } from "../lib/prisma";
+import jwt from "jsonwebtoken";
+
+const JWT_SECRET = process.env.JWT_SECRET || "dev-secret-change-in-production";
 
 export interface AuthRequest extends Request {
   userId?: number;
 }
 
-let cachedUserId: number | null = null;
-
-// ponytail: single-user personal app, no login. Add real auth back if this ever has multiple users.
-export async function requireAuth(req: AuthRequest, res: Response, next: NextFunction) {
-  if (cachedUserId === null) {
-    const user = await prisma.user.findFirst({ orderBy: { id: "asc" } });
-    if (!user) {
-      return res.status(500).json({ error: "No user found. Run npm run db:seed." });
-    }
-    cachedUserId = user.id;
+export function requireAuth(req: AuthRequest, res: Response, next: NextFunction) {
+  const header = req.headers.authorization;
+  if (!header || !header.startsWith("Bearer ")) {
+    return res.status(401).json({ error: "Authentication required" });
   }
-  req.userId = cachedUserId;
-  next();
+
+  const token = header.slice(7);
+  try {
+    const payload = jwt.verify(token, JWT_SECRET) as { userId: number };
+    req.userId = payload.userId;
+    next();
+  } catch {
+    return res.status(401).json({ error: "Invalid or expired token" });
+  }
+}
+
+export function signToken(userId: number): string {
+  return jwt.sign({ userId }, JWT_SECRET, { expiresIn: "7d" });
 }
