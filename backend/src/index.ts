@@ -1,13 +1,8 @@
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
-import { authRouter } from "./routes/auth";
-import { checksRouter } from "./routes/checks";
-import { goalsRouter } from "./routes/goals";
-import { savingsRouter } from "./routes/savings";
-import { roadmapRouter } from "./routes/roadmap";
-import { scheduleRouter } from "./routes/schedule";
-import { principlesRouter } from "./routes/principles";
+import { sectionsRouter } from "./routes/sections";
+import { sectionEntriesRouter } from "./routes/sectionEntries";
 import { prisma } from "./lib/prisma";
 import { AuthRequest, requireAuth } from "./middleware/auth";
 
@@ -22,41 +17,46 @@ app.use(
 );
 app.use(express.json({ limit: "1mb" }));
 
-// Public routes
-app.use("/api/auth", authRouter);
 app.get("/api/health", (_req, res) => {
   res.json({ status: "ok" });
 });
 
 // Protected routes
-app.use("/api/checks", requireAuth, checksRouter);
-app.use("/api/goals", requireAuth, goalsRouter);
-app.use("/api/savings", requireAuth, savingsRouter);
-app.use("/api/roadmap", requireAuth, roadmapRouter);
-app.use("/api/schedule", requireAuth, scheduleRouter);
-app.use("/api/principles", requireAuth, principlesRouter);
+app.use("/api/sections/:sectionKey/entries", requireAuth, sectionEntriesRouter);
+app.use("/api/sections", requireAuth, sectionsRouter);
 
 app.get("/api/stats", requireAuth, async (req: AuthRequest, res) => {
   try {
     const userId = req.userId!;
-    const goals = await prisma.goal.findMany({ where: { userId } });
-    const checks = await prisma.check.findMany({ where: { userId } });
-    let savings = await prisma.savings.findUnique({ where: { userId } });
-    savings ??= await prisma.savings.create({ data: { current: 0, target: 80000, userId } });
+    const [goalsSection, actionsSection, savingsSection] = await Promise.all([
+      prisma.sectionDef.findFirst({ where: { userId, key: "goals" } }),
+      prisma.sectionDef.findFirst({ where: { userId, key: "actions" } }),
+      prisma.sectionDef.findFirst({ where: { userId, key: "savings" } }),
+    ]);
+    const [goals, checks, savingsEntry] = await Promise.all([
+      goalsSection ? prisma.entry.findMany({ where: { sectionId: goalsSection.id } }) : [],
+      actionsSection ? prisma.entry.findMany({ where: { sectionId: actionsSection.id } }) : [],
+      savingsSection ? prisma.entry.findFirst({ where: { sectionId: savingsSection.id } }) : null,
+    ]);
 
     const totalGoals = goals.length;
-    const avgProgress = totalGoals > 0 ? Math.round(goals.reduce((sum, g) => sum + g.progress, 0) / totalGoals) : 0;
-    const completedChecks = checks.filter((c) => c.completed).length;
+    const avgProgress = totalGoals > 0
+      ? Math.round(goals.reduce((sum, g) => sum + (Number((g.values as Record<string, unknown>).progress) || 0), 0) / totalGoals)
+      : 0;
+    const completedChecks = checks.filter((c) => (c.values as Record<string, unknown>).completed === true).length;
     const totalChecks = checks.length;
-    const savingsPercent = savings.target > 0 ? Math.round((savings.current / savings.target) * 100) : 0;
+    const savingsValues = (savingsEntry?.values as Record<string, unknown>) ?? {};
+    const savingsCurrent = Number(savingsValues.current) || 0;
+    const savingsTarget = Number(savingsValues.target) || 0;
+    const savingsPercent = savingsTarget > 0 ? Math.round((savingsCurrent / savingsTarget) * 100) : 0;
 
     res.json({
       totalGoals,
       avgProgress,
       completedChecks,
       totalChecks,
-      savingsCurrent: savings.current,
-      savingsTarget: savings.target,
+      savingsCurrent,
+      savingsTarget,
       savingsPercent,
     });
   } catch (error) {

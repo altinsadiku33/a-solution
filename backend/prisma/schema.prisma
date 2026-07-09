@@ -20,6 +20,64 @@ model User {
   roadmapPhases  RoadmapPhase[]
   scheduleBlocks ScheduleBlock[]
   principles     Principle[]
+  sections       SectionDef[]
+  entries        Entry[]
+}
+
+// --- Generic customizable-section engine ---
+// A SectionDef is a user-defined tracker (nav entry). Its FieldDefs describe
+// the shape of a record; Entry.values holds the actual data as JSON validated
+// against those FieldDefs at request time (see backend/src/lib/genericCrud.ts).
+model SectionDef {
+  id         Int        @id @default(autoincrement())
+  key        String // stable slug used in routes, e.g. "habits"
+  name       String // user-editable display label
+  icon       String     @default("📌")
+  viewType   String     @default("list") // list | grid_by_day | timeline | calculator
+  // view-specific settings, e.g. {groupByFieldKey: "day"} for grid_by_day/timeline
+  viewConfig Json       @default("{}")
+  // null = custom section, rendered generically at /s/{key}.
+  // set = a built-in feature page (e.g. "/roadmap") whose nav label/icon/order/
+  // visibility is settings-driven, but whose page + data stay hand-built until
+  // migrated onto the generic engine (see the "migrate existing features" task).
+  route      String?
+  orderIndex Int        @default(0)
+  visible    Boolean    @default(true)
+  userId     Int
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fields     FieldDef[]
+  entries    Entry[]
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+
+  @@unique([userId, key])
+}
+
+model FieldDef {
+  id         Int        @id @default(autoincrement())
+  sectionId  Int
+  section    SectionDef @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  key        String // stable key within the section, e.g. "amount"
+  label      String
+  type       String // text | number | currency | percent | date | boolean | select | relation | formula
+  // select: {options:[{value,label,color}]}; relation: {targetSectionKey,cardinality};
+  // formula: {expression}; currency/percent/number: {} (formatting is fixed by type)
+  config     Json       @default("{}")
+  orderIndex Int        @default(0)
+
+  @@unique([sectionId, key])
+}
+
+model Entry {
+  id         Int        @id @default(autoincrement())
+  sectionId  Int
+  section    SectionDef @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  userId     Int
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  values     Json // { [fieldKey]: value } - formula fields are never stored, only computed
+  orderIndex Int        @default(0)
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
 }
 
 model Goal {
